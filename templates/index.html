@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>NeuroChat Render</title>
+
+<style>
+body{
+background:#050505;
+font-family:Arial;
+color:white;
+margin:0;
+}
+
+header{
+padding:20px;
+font-size:32px;
+text-align:center;
+color:cyan;
+text-shadow:0 0 20px cyan;
+}
+
+#chat{
+height:300px;
+overflow-y:auto;
+border:1px solid cyan;
+padding:10px;
+margin-bottom:10px;
+}
+
+input{
+width:80%;
+padding:12px;
+background:#111;
+border:1px solid cyan;
+color:white;
+}
+
+button{
+padding:12px;
+background:cyan;
+border:none;
+cursor:pointer;
+}
+
+canvas{
+border:1px solid cyan;
+background:#111;
+margin-top:20px;
+}
+</style>
+</head>
+
+<body>
+
+<header>NEUROCHAT RENDER</header>
+
+<div style="padding:20px;">
+
+<h2>Чат</h2>
+
+<div id="chat"></div>
+
+<input id="msg" placeholder="Введите сообщение">
+<button onclick="sendMsg()">Отправить</button>
+
+<h2>Обучение</h2>
+
+<button onclick="startTrain()">Запустить обучение</button>
+
+<br><br>
+
+<canvas id="bar" width="500" height="40"></canvas>
+
+<pre id="status"></pre>
+
+</div>
+
+<script>
+
+async function sendMsg(){
+
+const msg = document.getElementById("msg").value;
+
+const chat = document.getElementById("chat");
+
+chat.innerHTML += "<div><b>Ты:</b> " + msg + "</div>";
+
+const res = await fetch("/api/chat",{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+message:msg
+})
+});
+
+const data = await res.json();
+
+chat.innerHTML += "<div><b>AI:</b> " + data.response + "</div>";
+
+chat.scrollTop = chat.scrollHeight;
+
+document.getElementById("msg").value = "";
+}
+
+async function startTrain(){
+await fetch("/api/train",{
+method:"POST"
+});
+}
+
+const canvas = document.getElementById("bar");
+const ctx = canvas.getContext("2d");
+
+async function updateStatus(){
+
+const res = await fetch("/api/model_status");
+
+const data = await res.json();
+
+document.getElementById("status").innerText =
+JSON.stringify(data,null,4);
+
+ctx.clearRect(0,0,500,40);
+
+ctx.fillStyle = "cyan";
+
+ctx.fillRect(0,0,data.progress * 5,40);
+
+requestAnimationFrame(updateStatus);
+}
+
+updateStatus();
+
+</script>
+
+</body>
+</html>
